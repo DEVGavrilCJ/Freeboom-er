@@ -9,10 +9,14 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 
 import com.beloko.libsdl.SDLLib;
 import com.beloko.touchcontrols.ControlInterpreter;
@@ -77,6 +81,21 @@ public class Game extends Activity implements Handler.Callback {
         }
     }
 
+    private void sendTextToEngine(CharSequence text) {
+        if (controlInterp == null || text == null) return;
+        KeyCharacterMap kcm = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD);
+        KeyEvent[] events = kcm.getEvents(text.toString().toCharArray());
+        if (events != null) {
+            for (KeyEvent ev : events) {
+                if (ev.getAction() == KeyEvent.ACTION_DOWN) {
+                    controlInterp.onKeyDown(ev.getKeyCode(), ev);
+                } else if (ev.getAction() == KeyEvent.ACTION_UP) {
+                    controlInterp.onKeyUp(ev.getKeyCode(), ev);
+                }
+            }
+        }
+    }
+
     @Override
     public void onBackPressed() {
         sendEscapeToEngine();
@@ -92,6 +111,12 @@ public class Game extends Activity implements Handler.Callback {
                     controlInterp.onKeyUp(KeyEvent.KEYCODE_ESCAPE, new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE));
                 }
             }
+            return true;
+        }
+        if (event.getAction() == KeyEvent.ACTION_MULTIPLE
+                && event.getKeyCode() == KeyEvent.KEYCODE_UNKNOWN
+                && event.getCharacters() != null) {
+            sendTextToEngine(event.getCharacters());
             return true;
         }
         return super.dispatchKeyEvent(event);
@@ -124,8 +149,9 @@ public class Game extends Activity implements Handler.Callback {
         mGLSurfaceView.setKeepScreenOn(true);
 
         setContentView(mGLSurfaceView);
-        mGLSurfaceView.requestFocus();
+        mGLSurfaceView.setFocusable(true);
         mGLSurfaceView.setFocusableInTouchMode(true);
+        mGLSurfaceView.requestFocus();
     }
 
     @Override
@@ -160,6 +186,53 @@ public class Game extends Activity implements Handler.Callback {
     class GameView extends MyGLSurfaceView {
         public GameView(Context context) {
             super(context);
+        }
+
+        @Override
+        public boolean onCheckIsTextEditor() {
+            return true;
+        }
+
+        @Override
+        public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+            outAttrs.inputType = EditorInfo.TYPE_CLASS_TEXT | EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+            outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_ACTION_DONE;
+            return new BaseInputConnection(this, false) {
+                @Override
+                public boolean commitText(CharSequence text, int newCursorPosition) {
+                    sendTextToEngine(text);
+                    return true;
+                }
+
+                @Override
+                public boolean deleteSurroundingText(int beforeLength, int afterLength) {
+                    for (int i = 0; i < beforeLength; i++) {
+                        sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+                        sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+                    }
+                    return true;
+                }
+
+                @Override
+                public boolean performEditorAction(int actionCode) {
+                    if (actionCode == EditorInfo.IME_ACTION_DONE) {
+                        sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+                        sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+                        return true;
+                    }
+                    return super.performEditorAction(actionCode);
+                }
+
+                @Override
+                public boolean sendKeyEvent(KeyEvent event) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                        return controlInterp.onKeyDown(event.getKeyCode(), event);
+                    } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                        return controlInterp.onKeyUp(event.getKeyCode(), event);
+                    }
+                    return super.sendKeyEvent(event);
+                }
+            };
         }
 
         @Override
