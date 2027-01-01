@@ -41,6 +41,7 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x gradlew
+          sed -i 's/<activity /<activity android:exported="true" /g' doom/src/main/AndroidManifest.xml
           ./gradlew assembleDebug
 
       - name: Upload APK artifact
