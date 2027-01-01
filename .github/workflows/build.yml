@@ -58,6 +58,8 @@ jobs:
           sed -i 's/<activity\b/<activity android:exported="true"/g' doom/src/main/AndroidManifest.xml
           sed -i "s/implementation 'androidx.appcompat:appcompat:1.6.1'/implementation 'androidx.appcompat:appcompat:1.6.1'\n    implementation 'androidx.legacy:legacy-support-v4:1.0.0'/g" doom/build.gradle
           sed -i "s/dependencies {/dependencies {\n    implementation 'androidx.legacy:legacy-support-v4:1.0.0'/g" touchcontrols/build.gradle
+          sed -i 's/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"\/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/g' doom/src/main/AndroidManifest.xml
+          sed -i 's/ActivityCompat.requestPermissions(this, new String\[\]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE);/if (android.os.Build.VERSION.SDK_INT >= 30 \&\& !android.os.Environment.isExternalStorageManager()) { android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:" + getPackageName())); startActivity(i); } else { ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE); }/g' doom/src/main/java/net/nullsum/freedoom/EntryActivity.java
           find doom/src/main/java touchcontrols/src/main/java -name "*.java" -exec sed -i \
             -e 's/android\.support\.v4\.app\.FragmentActivity/androidx.fragment.app.FragmentActivity/g' \
             -e 's/android\.support\.v4\.app\.ActivityCompat/androidx.core.app.ActivityCompat/g' \
