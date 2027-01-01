@@ -56,6 +56,8 @@ jobs:
       - name: Build Debug APK
         run: |
           sed -i 's/<activity\b/<activity android:exported="true"/g' doom/src/main/AndroidManifest.xml
+          sed -i "s/implementation 'androidx.appcompat:appcompat:1.6.1'/implementation 'androidx.appcompat:appcompat:1.6.1'\n    implementation 'androidx.legacy:legacy-support-v4:1.0.0'/g" doom/build.gradle
+          sed -i "s/dependencies {/dependencies {\n    implementation 'androidx.legacy:legacy-support-v4:1.0.0'/g" touchcontrols/build.gradle
           find doom/src/main/java touchcontrols/src/main/java -name "*.java" -exec sed -i \
             -e 's/android\.support\.v4\.app\.FragmentActivity/androidx.fragment.app.FragmentActivity/g' \
             -e 's/android\.support\.v4\.app\.ActivityCompat/androidx.core.app.ActivityCompat/g' \
