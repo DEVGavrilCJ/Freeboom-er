@@ -1,9 +1,14 @@
-name: Build Freeboom Android APK
+name: Build Freeboom Android APK (GZDoom 4.14.2)
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [ newgzdoom, master, main ]
   workflow_dispatch:
+
+env:
+  NDK_VERSION: "27.2.12479018"
+  ANDROID_ABI: "arm64-v8a"
+  ANDROID_PLATFORM: "android-26"
 
 jobs:
   build:
@@ -12,12 +17,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          submodules: false
 
-      - name: Initialize submodules
+      - name: Fetch MobileTouchControls, GZDoom g4.14.2, and ZMusic
         run: |
-          sed -i 's|nvllsvm/MobileTouchControls.git|emileb/MobileTouchControls.git|g' .gitmodules
-          git submodule sync --recursive
-          git submodule update --init --recursive
+          rm -rf doom/src/main/jni/MobileTouchControls doom/src/main/jni/gzdoom_android external/ZMusic
+          mkdir -p external
+          git clone --depth 1 https://github.com doom/src/main/jni/MobileTouchControls
+          git clone --depth 1 --branch g4.14.2 https://github.com doom/src/main/jni/gzdoom_android
+          git clone --depth 1 --branch 1.3.0 https://github.com external/ZMusic
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -25,33 +34,60 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Cache NDK and native C++ build
+      - name: Install host build tools and Android NDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libsdl2-dev zlib1g-dev libbz2-dev libjpeg-dev
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;$NDK_VERSION"
+          fi
+
+      - name: Cache NDK, CMake, and Gradle
         uses: actions/cache@v4
         with:
           path: |
-            /usr/local/lib/android/sdk/ndk/21.4.7075529
-            doom/src/main/obj
-            doom/src/main/libs
+            /usr/local/lib/android/sdk/ndk/27.2.12479018
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-ndk21-jni-${{ hashFiles('doom/src/main/jni/**/*.mk', 'doom/src/main/jni/**/*.cpp', 'doom/src/main/jni/**/*.c') }}
+          key: ${{ runner.os }}-ndk27-gzdoom4142-${{ hashFiles('doom/src/main/jni/**/*.mk', 'doom/src/main/jni/**/*.cpp', 'doom/src/main/jni/**/*.c') }}
           restore-keys: |
-            ${{ runner.os }}-ndk21-jni-
+            ${{ runner.os }}-ndk27-gzdoom4142-
 
-      - name: Install Android NDK r21d
+      - name: Build GZDoom host tools (for cross-compile)
         run: |
-          if [ ! -d "$ANDROID_HOME/ndk/21.4.7075529" ]; then
-            $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;21.4.7075529"
-          fi
+          cmake -S doom/src/main/jni/gzdoom_android -B build-host -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DTOOLS_ONLY=ON
+          cmake --build build-host -j$(nproc)
 
-      - name: Build native libraries via ndk-build
+      - name: Cross-compile ZMusic for arm64-v8a
         run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/21.4.7075529"
-          export PATH="$ANDROID_NDK_HOME:$PATH"
-          sed -i 's/stlport_static/c++_shared/g' doom/src/main/jni/Application.mk || true
-          sed -i 's/APP_ABI.*/APP_ABI := arm64-v8a/g' doom/src/main/jni/Application.mk || true
-          sed -i -e '/SDL_timer.h/a#define HAVE_GCC_ATOMICS 1' doom/src/main/jni/SDL/src/atomic/SDL_spinlock.c
-          ndk-build -C doom/src/main/jni -j$(nproc)
+          TOOLCHAIN="$ANDROID_HOME/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
+          cmake -S external/ZMusic -B build-zmusic-android -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+            -DANDROID_ABI="$ANDROID_ABI" \
+            -DANDROID_PLATFORM="$ANDROID_PLATFORM" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/sysroot"
+          cmake --build build-zmusic-android -j$(nproc)
+          cmake --install build-zmusic-android
+
+      - name: Cross-compile GZDoom 4.14.2 for arm64-v8a
+        run: |
+          TOOLCHAIN="$ANDROID_HOME/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
+          cmake -S doom/src/main/jni/gzdoom_android -B build-gzdoom-android -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+            -DANDROID_ABI="$ANDROID_ABI" \
+            -DANDROID_PLATFORM="$ANDROID_PLATFORM" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/sysroot" \
+            -DIMPORT_EXECUTABLES="$GITHUB_WORKSPACE/build-host/ImportExecutables.cmake" \
+            -DHAVE_VULKAN=OFF \
+            -DHAVE_GLES2=ON
+          cmake --build build-gzdoom-android -j$(nproc)
+          mkdir -p doom/src/main/jniLibs/arm64-v8a
+          cp -f sysroot/lib/*.so doom/src/main/jniLibs/arm64-v8a/ || true
+          find build-gzdoom-android -name "*.so" -exec cp -f {} doom/src/main/jniLibs/arm64-v8a/ \;
 
       - name: Build Debug APK
         run: |
