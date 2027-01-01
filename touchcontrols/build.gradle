@@ -1,11 +1,12 @@
 apply plugin: 'com.android.library'
 
 android {
-    compileSdkVersion 26
+    namespace 'com.beloko.touchcontrols'
+    compileSdk 33
 
     defaultConfig {
-        minSdkVersion 19
-        targetSdkVersion 26
+        minSdk 21
+        targetSdk 33
     }
 
     compileOptions {
