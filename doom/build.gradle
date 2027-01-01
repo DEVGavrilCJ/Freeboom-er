@@ -2,99 +2,36 @@ apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 apply plugin: 'kotlin-android-extensions'
 
-buildscript {
-    ext {
-        kotlin_version = '1.3.31'
-        android_support_version = "26.1.0"
-    }
-
-    repositories {
-        jcenter()
-    }
-
-    dependencies {
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-        classpath "org.jetbrains.kotlin:kotlin-android-extensions:$kotlin_version"
-    }
-}
-
 android {
-
-    //signingConfigs {
-    //    config {
-    //        keyAlias 'key0'
-    //        keyPassword ''
-    //        storeFile file('C:/Users/matth/Dropbox/Keystore/mkrupczak3.jks')
-    //        storePassword ''
-    //    }
-    //}
-
-    compileSdkVersion 26
-    buildToolsVersion '28.0.3'
+    namespace 'net.nullsum.freedoom'
+    compileSdk 33
 
     defaultConfig {
-        ndkVersion "21.3.6528147"
-        minSdkVersion 21
-        targetSdkVersion 26
-        versionCode 19
-        versionName "0.4.3"
-        // Compile towards armv7 (32bit) armv8 (64bit) and x86_64 (e.g. laptop/desktop CPU's)
-        //ndk.abiFilters 'armeabi-v7a','arm64-v8a','x86_64'
-    }
-/*
-    externalNativeBuild {
-        ndkBuild {
-            abiFilters 'armeabi-v7a'//, 'arm64-v8a', 'x86', 'x86_64'
+        minSdk 21
+        targetSdk 33
+        versionCode 20
+        versionName "1.0.0"
+        ndk {
+            abiFilters 'arm64-v8a'
         }
     }
-*/
+
     sourceSets.main {
         jniLibs.srcDir 'src/main/libs'
     }
 
-
-    tasks.whenTaskAdded { task ->
-        if (task.name == "compileDebugNdk") {
-            task.enabled = false
-        }
-    }
-
-    tasks.whenTaskAdded { task ->
-        if (task.name == "compileReleaseNdk") {
-            task.enabled = false
-        }
-    }
-
     buildTypes {
         debug {
-            //signingConfig signingConfigs.config
-            pseudoLocalesEnabled true
+            minifyEnabled false
         }
-        release {
-            //  signingConfig signingConfigs.config
-        }
-    }
-
-    buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            ndk {
-                abiFilters "armeabi-v7a"
-            }
-        }
-        debug {
-            ndk {
-                abiFilters "armeabi-v7a"
-            }
         }
     }
 
     lintOptions {
-        disable 'GoogleAppIndexingWarning'
         checkReleaseBuilds false
-        // Or, if you prefer, you can continue to check for errors in release builds,
-        // but continue the build even when errors are found:
         abortOnError false
     }
 
@@ -107,8 +44,7 @@ android {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: '../libs')
-
     implementation project(':touchcontrols')
-    implementation "com.android.support:appcompat-v7:$android_support_version"
+    implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlin_version"
 }
