@@ -56,6 +56,7 @@ jobs:
       - name: Build Debug APK
         run: |
           sed -i 's/<activity\b/<activity android:exported="true"/g' doom/src/main/AndroidManifest.xml
+          sed -i 's/ActionBarActivity/AppCompatActivity/g' doom/src/main/java/net/nullsum/freedoom/EntryActivity.java
           chmod +x gradlew
           ./gradlew assembleDebug --build-cache
 
