@@ -56,7 +56,19 @@ jobs:
       - name: Build Debug APK
         run: |
           sed -i 's/<activity\b/<activity android:exported="true"/g' doom/src/main/AndroidManifest.xml
-          sed -i 's/ActionBarActivity/AppCompatActivity/g' doom/src/main/java/net/nullsum/freedoom/EntryActivity.java
+          find doom/src/main/java touchcontrols/src/main/java -name "*.java" -exec sed -i \
+            -e 's/android\.support\.v4\.app\.FragmentActivity/androidx.fragment.app.FragmentActivity/g' \
+            -e 's/android\.support\.v4\.app\.ActivityCompat/androidx.core.app.ActivityCompat/g' \
+            -e 's/android\.support\.v4\.app\.FragmentManager/androidx.fragment.app.FragmentManager/g' \
+            -e 's/android\.support\.v4\.app\.FragmentPagerAdapter/androidx.fragment.app.FragmentPagerAdapter/g' \
+            -e 's/android\.support\.v4\.app\.Fragment/androidx.fragment.app.Fragment/g' \
+            -e 's/android\.support\.v4\.content\.ContextCompat/androidx.core.content.ContextCompat/g' \
+            -e 's/android\.support\.v4\.content\.FileProvider/androidx.core.content.FileProvider/g' \
+            -e 's/android\.support\.v4\.view\.ViewPager/androidx.viewpager.widget.ViewPager/g' \
+            -e 's/android\.support\.v7\.app\.AppCompatActivity/androidx.appcompat.app.AppCompatActivity/g' \
+            -e 's/android\.support\.v7\.app\.ActionBarActivity/androidx.appcompat.app.AppCompatActivity/g' \
+            -e 's/android\.support\.v7\.app\.AlertDialog/androidx.appcompat.app.AlertDialog/g' \
+            -e 's/android\.support\.annotation\./androidx.annotation./g' {} +
           chmod +x gradlew
           ./gradlew assembleDebug --build-cache
 
