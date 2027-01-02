@@ -17,6 +17,7 @@ import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
 
 import com.beloko.libsdl.SDLLib;
 import com.beloko.touchcontrols.ControlInterpreter;
@@ -74,6 +75,22 @@ public class Game extends Activity implements Handler.Callback {
         start_game();
     }
 
+    public void forceShowKeyboard() {
+        runOnUiThread(() -> {
+            if (mGLSurfaceView == null) return;
+            mGLSurfaceView.setFocusable(true);
+            mGLSurfaceView.setFocusableInTouchMode(true);
+            mGLSurfaceView.requestFocus();
+            mGLSurfaceView.postDelayed(() -> {
+                InputMethodManager imm =
+                    (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(mGLSurfaceView, InputMethodManager.SHOW_IMPLICIT);
+                }
+            }, 80);
+        });
+    }
+
     private void sendEscapeToEngine() {
         if (controlInterp != null) {
             controlInterp.onKeyDown(KeyEvent.KEYCODE_ESCAPE, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE));
@@ -113,6 +130,12 @@ public class Game extends Activity implements Handler.Callback {
             }
             return true;
         }
+        if (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                forceShowKeyboard();
+            }
+            return true;
+        }
         if (event.getAction() == KeyEvent.ACTION_MULTIPLE
                 && event.getKeyCode() == KeyEvent.KEYCODE_UNKNOWN
                 && event.getCharacters() != null) {
@@ -126,6 +149,11 @@ public class Game extends Activity implements Handler.Callback {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         Utils.onWindowFocusChanged(this, hasFocus);
+        if (hasFocus && mGLSurfaceView != null) {
+            mGLSurfaceView.setFocusable(true);
+            mGLSurfaceView.setFocusableInTouchMode(true);
+            mGLSurfaceView.requestFocus();
+        }
     }
 
     public void start_game() {
