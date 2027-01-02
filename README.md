@@ -3,7 +3,9 @@ This repository is a fork of Mkrupzcak3's Freedoom, with the goal
 of making this app fully libre and updating to newer versions
 of GZDoom and TouchControls.  
 
-Currently, there's no active development of this fork or
+(and changing stuff)
+
+Currently, there's some development of this fork but not
 original Mkrupzcak3's Freedoom.  
 
 Please refer to [original repository](https://github.com/mkrupczak3/Freedoom-for-Android) and [original README](https://github.com/mkrupczak3/Freedoom-for-Android/blob/master/README.md)
@@ -31,3 +33,6 @@ popd
 cd doom
 ../gradlew assembleRelease
 ```
+
+true build instructions:
+run build.yml workflow
